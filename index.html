@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Polymer Dryer — Drying Log Entry</title>
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
   :root {
     --dark:   #0d1117;
@@ -75,7 +76,7 @@
 
   /* HERO */
   .hero {
-    padding: 2rem 2rem 1.5rem;
+    padding: 2rem 2rem 0;
     border-bottom: 1px solid var(--border);
     background: linear-gradient(135deg, #0d1117 0%, #161b22 100%);
   }
@@ -97,8 +98,37 @@
   }
   .hero-sub span { color: var(--text); font-weight: 500; }
 
+  /* VIEW TABS */
+  .tabs {
+    display: flex;
+    gap: 0.25rem;
+    margin-top: 1.5rem;
+  }
+  .tab {
+    background: transparent;
+    border: 1px solid transparent;
+    border-bottom: none;
+    border-radius: 6px 6px 0 0;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.875rem;
+    font-weight: 600;
+    padding: 0.65rem 1.25rem;
+    cursor: pointer;
+    position: relative;
+    top: 1px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    background: var(--dark);
+    border-color: var(--border);
+    color: var(--text);
+  }
+  .tab:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
   /* LAYOUT */
   .page { max-width: 1100px; margin: 0 auto; padding: 2rem; }
+  .view[hidden] { display: none; }
 
   /* SECTION LABEL */
   .section-label {
@@ -245,12 +275,13 @@
     transition: all 0.15s;
     letter-spacing: 0.02em;
   }
+  .btn:disabled { opacity: 0.6; cursor: wait; }
   .btn-primary {
     background: var(--accent);
     color: #fff;
     box-shadow: 0 2px 8px rgba(233,69,96,0.35);
   }
-  .btn-primary:hover { background: #d63651; transform: translateY(-1px); }
+  .btn-primary:hover:not(:disabled) { background: #d63651; transform: translateY(-1px); }
   .btn-secondary {
     background: transparent;
     color: var(--muted);
@@ -304,7 +335,16 @@
     color: var(--muted);
     padding: 3rem;
     font-size: 0.85rem;
+    white-space: normal;
   }
+  .batch-link {
+    color: var(--text);
+    text-decoration: underline;
+    text-decoration-color: var(--border);
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .batch-link:hover { color: var(--blue); text-decoration-color: var(--blue); }
 
   /* TOAST */
   .toast {
@@ -377,13 +417,100 @@
   /* DIVIDER */
   .divider { height: 1px; background: var(--border); margin: 2rem 0; }
 
+  /* ===== SPOOL HISTORY ===== */
+  .history-search {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-end;
+  }
+  .history-search .field { flex: 1; }
+  .history-search .btn { white-space: nowrap; }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .stat {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.1rem;
+  }
+  .stat-label {
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-bottom: 0.35rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .stat-value {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .stat-sub { font-size: 0.75rem; color: var(--muted); margin-top: 0.25rem; }
+  .stat-status-in  { border-left: 3px solid var(--gold); }
+  .stat-status-in .stat-value  { color: var(--gold); }
+  .stat-status-out { border-left: 3px solid var(--green); }
+  .stat-status-out .stat-value { color: var(--green); }
+
+  .chart-box { position: relative; height: 340px; }
+  .chart-box-sm { position: relative; height: 260px; }
+  .chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 0.75rem;
+  }
+  .chart-legend i {
+    display: inline-block;
+    width: 18px;
+    height: 0;
+    border-top: 2px solid;
+    vertical-align: middle;
+    margin-right: 0.4rem;
+  }
+  .chart-legend .dot {
+    width: 9px; height: 9px; border: none; border-radius: 50%;
+  }
+
+  .pill {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+  .pill-in  { color: var(--gold);  background: rgba(245,166,35,0.12); }
+  .pill-out { color: var(--green); background: rgba(63,185,80,0.12); }
+
+  .history-msg {
+    text-align: center;
+    color: var(--muted);
+    padding: 3rem 1rem;
+    font-size: 0.9rem;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+  }
+
   @media (max-width: 700px) {
     .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
     .span-2 { grid-column: 1; }
     .bay-grid { grid-template-columns: repeat(4,1fr); }
     .page { padding: 1rem; }
-    .hero { padding: 1rem; }
+    .hero { padding: 1rem 1rem 0; }
     .hero h1 { font-size: 1.1rem; }
+    .history-search { flex-direction: column; align-items: stretch; }
+    .chart-box { height: 280px; }
+    .topbar { padding: 0 1rem; gap: 0.75rem; overflow-x: auto; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
   }
 </style>
 </head>
@@ -407,9 +534,14 @@
   <div class="hero-sub">
     Location: <span>22D Braslas Street, Riga, Latvia</span>
   </div>
+  <div class="tabs" role="tablist">
+    <button class="tab active" role="tab" data-view="entry" onclick="showView('entry')">Log entry</button>
+    <button class="tab" role="tab" data-view="history" onclick="showView('history')">Spool history</button>
+  </div>
 </div>
 
-<div class="page">
+<!-- ================= VIEW: LOG ENTRY ================= -->
+<div class="page view" id="view-entry">
 
   <!-- FORM -->
   <div class="section-label">New Entry</div>
@@ -566,7 +698,7 @@
 
     <div class="btn-row">
       <button class="btn btn-secondary" onclick="resetForm()">Clear</button>
-      <button class="btn btn-primary" onclick="addEntry()">Add Entry →</button>
+      <button class="btn btn-primary" id="btn-add" onclick="addEntry()">Add Entry →</button>
     </div>
 
   </div>
@@ -601,9 +733,77 @@
         </tr>
       </thead>
       <tbody id="log-body">
-        <tr><td colspan="15" class="empty-state">No entries yet. Fill the form above and click <strong>Add Entry</strong>.</td></tr>
+        <tr><td colspan="16" class="empty-state">No entries yet. Fill the form above and click <strong>Add Entry</strong>.</td></tr>
       </tbody>
     </table>
+  </div>
+
+</div>
+
+<!-- ================= VIEW: SPOOL HISTORY ================= -->
+<div class="page view" id="view-history" hidden>
+
+  <div class="section-label">Spool drying history</div>
+
+  <div class="card card-blue">
+    <div class="history-search">
+      <div class="field">
+        <label for="hist-batch">Batch / Serial Nr</label>
+        <input type="text" id="hist-batch" list="batch-list" placeholder="Type or scan the spool batch number" autocomplete="off">
+        <datalist id="batch-list"></datalist>
+      </div>
+      <button class="btn btn-primary" id="btn-hist" onclick="searchHistory()">Show history</button>
+    </div>
+  </div>
+
+  <div id="hist-result">
+    <div class="history-msg">Enter a batch number to see every drying cycle of that spool.</div>
+  </div>
+
+  <div id="hist-content" hidden>
+    <div class="stat-grid" id="hist-stats"></div>
+
+    <div class="card">
+      <div class="section-label">Moisture over time</div>
+      <div class="chart-box"><canvas id="chart-moisture"></canvas></div>
+      <div class="chart-legend">
+        <span><i style="border-color:var(--blue)"></i>In dryer</span>
+        <span><i style="border-color:var(--muted); border-top-style:dashed"></i>Out of dryer</span>
+        <span><i style="border-color:var(--green); border-top-style:dashed"></i>0.01 % limit</span>
+        <span><i class="dot" style="background:var(--blue)"></i>Installed</span>
+        <span><i class="dot" style="background:var(--green)"></i>Removed, OK</span>
+        <span><i class="dot" style="background:var(--red)"></i>Removed, above limit</span>
+      </div>
+    </div>
+
+    <div class="card" id="cycle-chart-card">
+      <div class="section-label">Duration and drying rate per cycle</div>
+      <div class="chart-box-sm"><canvas id="chart-cycles"></canvas></div>
+    </div>
+
+    <div class="section-label">Drying cycles</div>
+    <div class="log-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Cycle</th>
+            <th>Status</th>
+            <th>Bay</th>
+            <th>cm³</th>
+            <th>Installed</th>
+            <th>By</th>
+            <th>Removed</th>
+            <th>By</th>
+            <th>Before %</th>
+            <th>After %</th>
+            <th>Duration</th>
+            <th>Rate %/hr</th>
+            <th>Sheet row</th>
+          </tr>
+        </thead>
+        <tbody id="hist-body"></tbody>
+      </table>
+    </div>
   </div>
 
 </div>
@@ -614,28 +814,74 @@
 // ⚠️ PASTE YOUR WEB APP URL HERE AFTER DEPLOYING THE APPS SCRIPT:
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz20Vs_uCcaitDIw8HVauqqz2UGmp8CA4WMAyDncRPduvh7tZMIUAm7N-fvXIRcZLVSjg/exec';
 
+const MOISTURE_LIMIT = 0.01; // % — same pass/fail limit as the entry form
+
 let entries = JSON.parse(localStorage.getItem('dryerLog') || '[]');
 let selectedBay = null;
 
 updateSeqDisplay();
 renderTable();
 
+// ——— Small helpers ———
+
+function pad2(n) { return String(n).padStart(2, '0'); }
+
+// Local date (toISOString() is UTC and gives yesterday's date between 00:00–03:00 in Riga)
+function localDate(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function localTime(d) { return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function fmtDT(iso) {
+  if (!iso) return '—';
+  return iso.replace('T', ' ');
+}
+
+function fmtDur(min) {
+  if (min == null) return '—';
+  return pad2(Math.floor(min / 60)) + ':' + pad2(min % 60);
+}
+
+function fmtNum(v, digits) {
+  return v == null ? '—' : Number(v).toFixed(digits);
+}
+
+// ——— View switching ———
+
+function showView(name) {
+  document.getElementById('view-entry').hidden   = name !== 'entry';
+  document.getElementById('view-history').hidden = name !== 'history';
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === name));
+  if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+  if (name === 'history') {
+    loadBatchList();
+    setTimeout(() => document.getElementById('hist-batch').focus(), 50);
+  }
+}
+
+window.addEventListener('hashchange', () => showView(location.hash === '#history' ? 'history' : 'entry'));
+if (location.hash === '#history') showView('history');
+
+// ——— Entry form ———
+
 function switchActivity(type) {
   const instBlock = document.getElementById('block-install');
   const remBlock  = document.getElementById('block-removal');
+  const now = new Date();
   if (type === 'installation') {
     instBlock.style.display = 'block';
     remBlock.style.display  = 'none';
-    // Default install date/time to now
-    const now = new Date();
-    document.getElementById('install-date').value = now.toISOString().slice(0,10);
-    document.getElementById('install-time').value = now.toTimeString().slice(0,5);
+    document.getElementById('install-date').value = localDate(now);
+    document.getElementById('install-time').value = localTime(now);
   } else {
     instBlock.style.display = 'none';
     remBlock.style.display  = 'block';
-    const now = new Date();
-    document.getElementById('removal-date').value = now.toISOString().slice(0,10);
-    document.getElementById('removal-time').value = now.toTimeString().slice(0,5);
+    document.getElementById('removal-date').value = localDate(now);
+    document.getElementById('removal-time').value = localTime(now);
   }
   updateCalcPreview();
 }
@@ -652,7 +898,7 @@ function updateMoistureIndicator() {
   const val = parseFloat(document.getElementById('moisture-after').value);
   const ind = document.getElementById('ind-after');
   if (isNaN(val)) { ind.style.background = 'var(--border)'; return; }
-  ind.style.background = val <= 0.01 ? 'var(--green)' : 'var(--red)';
+  ind.style.background = val <= MOISTURE_LIMIT ? 'var(--green)' : 'var(--red)';
 }
 
 function updateCalcPreview() {
@@ -669,10 +915,7 @@ function updateCalcPreview() {
     const diffMs  = removal - install;
     if (diffMs > 0) {
       const totalMins = Math.floor(diffMs / 60000);
-      const hrs  = Math.floor(totalMins / 60);
-      const mins = totalMins % 60;
-      document.getElementById('calc-duration').textContent = 
-        `${String(hrs).padStart(2,'0')}:${String(mins).padStart(2,'0')}`;
+      document.getElementById('calc-duration').textContent = fmtDur(totalMins);
 
       if (!isNaN(mBefore) && !isNaN(mAfter)) {
         const totalHrs = diffMs / 3600000;
@@ -731,7 +974,6 @@ async function addEntry() {
     if (!rDate || !rTime || !remBy) { shake(); return; }
   }
 
-  // Build payload for Google Sheets
   const payload = {
     activity,
     batch,
@@ -748,15 +990,13 @@ async function addEntry() {
     removedBy: remBy
   };
 
-  // Disable button while sending
-  const btn = document.querySelector('.btn-primary');
+  const btn = document.getElementById('btn-add');
   const originalText = btn.textContent;
   btn.textContent = 'Sending…';
   btn.disabled = true;
 
   try {
-    // Apps Script redirects POST → need to follow redirect manually
-    // Send as text/plain to avoid CORS preflight
+    // Sent as text/plain (no Content-Type header) to avoid CORS preflight
     const resp = await fetch(APPS_SCRIPT_URL, {
       method: 'POST',
       body: JSON.stringify(payload),
@@ -766,20 +1006,13 @@ async function addEntry() {
 
     if (!result.success) {
       showToast(result.error || 'Kļūda nosūtot datus!', true);
-      btn.textContent = originalText;
-      btn.disabled = false;
       return;
     }
 
-    // Success — also save locally
     if (iDate && iTime && rDate && rTime) {
-      const install = new Date(`${iDate}T${iTime}`);
-      const removal = new Date(`${rDate}T${rTime}`);
-      const diffMs  = removal - install;
+      const diffMs = new Date(`${rDate}T${rTime}`) - new Date(`${iDate}T${iTime}`);
       if (diffMs > 0) {
-        const hrs  = Math.floor(diffMs/3600000);
-        const mins = Math.floor((diffMs%3600000)/60000);
-        duration = `${String(hrs).padStart(2,'0')}:${String(mins).padStart(2,'0')}`;
+        duration = fmtDur(Math.floor(diffMs / 60000));
         if (mBefore && mAfter) {
           rate = ((parseFloat(mBefore) - parseFloat(mAfter)) / (diffMs/3600000)).toFixed(5);
         }
@@ -794,10 +1027,11 @@ async function addEntry() {
     });
 
     localStorage.setItem('dryerLog', JSON.stringify(entries));
+    batchListLoaded = false; // new batch may have been added → refresh autocomplete next time
     updateSeqDisplay();
     renderTable();
     resetForm();
-    showToast(result.message || '✓ Ieraksts pievienots Google Sheets!');
+    showToast(result.message || 'Ieraksts pievienots Google Sheets!');
 
   } catch (err) {
     showToast('Tīkla kļūda: ' + err.message, true);
@@ -814,30 +1048,39 @@ function renderTable() {
     return;
   }
   tbody.innerHTML = entries.map(e => {
-    const afClass = e.mAfter !== '' ? (parseFloat(e.mAfter) <= 0.01 ? 'td-green' : 'td-red') : '';
+    const afClass = e.mAfter !== '' ? (parseFloat(e.mAfter) <= MOISTURE_LIMIT ? 'td-green' : 'td-red') : '';
     const actBadge = e.activity === 'installation'
       ? '<span style="color:var(--blue);font-size:0.7rem;font-weight:700;">⬇ INSTALL</span>'
       : '<span style="color:var(--gold);font-size:0.7rem;font-weight:700;">⬆ REMOVAL</span>';
     return `<tr>
       <td class="td-seq">${String(e.seq).padStart(3,'0')}</td>
-      <td>${e.batch}</td>
-      <td>${e.mat}</td>
-      <td>${e.amount}</td>
-      <td>${e.mBefore}</td>
-      <td style="text-align:center;font-family:'Space Mono',monospace;font-weight:700;color:var(--gold)">${e.bay}</td>
+      <td><span class="batch-link" data-batch="${esc(e.batch)}" title="Show drying history">${esc(e.batch)}</span></td>
+      <td>${esc(e.mat)}</td>
+      <td>${esc(e.amount)}</td>
+      <td>${esc(e.mBefore)}</td>
+      <td style="text-align:center;font-family:'Space Mono',monospace;font-weight:700;color:var(--gold)">${esc(e.bay)}</td>
       <td>${actBadge}</td>
-      <td>${e.iDate}</td>
-      <td>${e.iTime}</td>
-      <td>${e.instBy}</td>
-      <td>${e.rDate}</td>
-      <td>${e.rTime}</td>
-      <td class="${afClass}">${e.mAfter}</td>
-      <td>${e.remBy}</td>
-      <td class="td-calc">${e.duration}</td>
-      <td class="td-calc">${e.rate}</td>
+      <td>${esc(e.iDate)}</td>
+      <td>${esc(e.iTime)}</td>
+      <td>${esc(e.instBy)}</td>
+      <td>${esc(e.rDate)}</td>
+      <td>${esc(e.rTime)}</td>
+      <td class="${afClass}">${esc(e.mAfter)}</td>
+      <td>${esc(e.remBy)}</td>
+      <td class="td-calc">${esc(e.duration)}</td>
+      <td class="td-calc">${esc(e.rate)}</td>
     </tr>`;
   }).join('');
 }
+
+// Click a batch in the session table → open its history
+document.getElementById('log-body').addEventListener('click', ev => {
+  const link = ev.target.closest('.batch-link');
+  if (!link) return;
+  document.getElementById('hist-batch').value = link.dataset.batch;
+  showView('history');
+  searchHistory();
+});
 
 function resetForm() {
   ['batch','amount','moisture-before','moisture-after','removal-date','removal-time',
@@ -884,12 +1127,345 @@ function exportCSV() {
     e.seq, e.batch, e.mat, e.amount, e.mBefore, e.bay, e.activity||'',
     e.iDate, e.iTime, e.instBy, e.rDate, e.rTime, e.mAfter, e.remBy,
     e.duration, e.rate
-  ].map(v => `"${v}"`).join(','));
+  ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
   const csv = [cols.join(','), ...rows].join('\n');
   const a = document.createElement('a');
   a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
-  a.download = `Polymer_Dryer_Log_${new Date().toISOString().slice(0,10)}.csv`;
+  a.download = `Polymer_Dryer_Log_${localDate(new Date())}.csv`;
   a.click();
+}
+
+// =====================================================================
+// SPOOL HISTORY
+// =====================================================================
+
+let batchListLoaded = false;
+let chartMoisture = null;
+let chartCycles = null;
+
+document.getElementById('hist-batch').addEventListener('keydown', ev => {
+  if (ev.key === 'Enter') searchHistory(); // also works with barcode scanners that send Enter
+});
+
+async function loadBatchList() {
+  if (batchListLoaded) return;
+  try {
+    const resp = await fetch(APPS_SCRIPT_URL + '?action=batches');
+    const json = await resp.json();
+    if (json.success) {
+      document.getElementById('batch-list').innerHTML = json.batches
+        .map(b => `<option value="${esc(b.batch)}">${esc(b.material)}</option>`).join('');
+      batchListLoaded = true;
+    }
+  } catch (err) {
+    // Autocomplete is optional — search still works without it
+  }
+}
+
+async function searchHistory() {
+  const batch = document.getElementById('hist-batch').value.trim();
+  const resultBox = document.getElementById('hist-result');
+  const content = document.getElementById('hist-content');
+
+  if (!batch) {
+    document.getElementById('hist-batch').focus();
+    return;
+  }
+
+  const btn = document.getElementById('btn-hist');
+  btn.disabled = true;
+  btn.textContent = 'Loading…';
+  content.hidden = true;
+  resultBox.innerHTML = '<div class="history-msg">Loading history for <strong>' + esc(batch) + '</strong>…</div>';
+
+  try {
+    const resp = await fetch(APPS_SCRIPT_URL + '?action=history&batch=' + encodeURIComponent(batch));
+    const json = await resp.json();
+
+    if (!json.success) {
+      resultBox.innerHTML = '<div class="history-msg" style="color:var(--red)">' + esc(json.error || 'Could not load history.') + '</div>';
+      return;
+    }
+    if (!json.count) {
+      resultBox.innerHTML = '<div class="history-msg">No drying records for <strong>' + esc(batch) +
+        '</strong>. Check the batch number, or pick one from the suggestions while typing.</div>';
+      return;
+    }
+
+    resultBox.innerHTML = '';
+    content.hidden = false;
+    renderHistory(json);
+
+  } catch (err) {
+    resultBox.innerHTML = '<div class="history-msg" style="color:var(--red)">Network error: ' + esc(err.message) +
+      '. Check that the Apps Script is redeployed with the history endpoint.</div>';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Show history';
+  }
+}
+
+function renderHistory(data) {
+  const recs = data.records;
+  renderHistoryStats(data);
+  renderMoistureChart(recs);
+  renderCycleChart(recs);
+  renderHistoryTable(recs);
+}
+
+function renderHistoryStats(data) {
+  const s = data.summary;
+  const recs = data.records;
+  const current = recs.find(r => r.status === 'in_dryer');
+  const last = recs[recs.length - 1];
+
+  let statusHtml;
+  if (current) {
+    const elapsedMin = Math.max(0, Math.floor((Date.now() - new Date(current.installedAt)) / 60000));
+    statusHtml = `<div class="stat stat-status-in">
+        <div class="stat-label">Status</div>
+        <div class="stat-value">In dryer</div>
+        <div class="stat-sub">Bay ${esc(current.bay)} · ${fmtDur(elapsedMin)} so far</div>
+      </div>`;
+  } else {
+    statusHtml = `<div class="stat stat-status-out">
+        <div class="stat-label">Status</div>
+        <div class="stat-value">Out of dryer</div>
+        <div class="stat-sub">Removed ${esc(fmtDT(last.removedAt))}</div>
+      </div>`;
+  }
+
+  const lastM = s.lastMoisture;
+  const lastColor = lastM == null ? 'var(--text)' : (lastM <= MOISTURE_LIMIT ? 'var(--green)' : 'var(--red)');
+
+  document.getElementById('hist-stats').innerHTML = `
+    ${statusHtml}
+    <div class="stat">
+      <div class="stat-label">Material</div>
+      <div class="stat-value" style="font-size:1rem">${esc(s.material || '—')}</div>
+      <div class="stat-sub">${esc(data.batch)}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Drying cycles</div>
+      <div class="stat-value">${s.cycles}</div>
+      <div class="stat-sub">${s.completedCycles} completed</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Total time dried</div>
+      <div class="stat-value">${fmtDur(s.totalDryingMin)}</div>
+      <div class="stat-sub">hh:mm, completed cycles</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Avg drying rate</div>
+      <div class="stat-value">${fmtNum(s.avgDryingRate, 5)}</div>
+      <div class="stat-sub">% per hour</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Last moisture</div>
+      <div class="stat-value" style="color:${lastColor}">${lastM == null ? '—' : lastM + ' %'}</div>
+      <div class="stat-sub">limit ${MOISTURE_LIMIT} %</div>
+    </div>`;
+}
+
+function cssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function setChartDefaults() {
+  Chart.defaults.color = cssVar('--muted');
+  Chart.defaults.borderColor = cssVar('--border');
+  Chart.defaults.font.family = "'DM Sans', sans-serif";
+}
+
+function renderMoistureChart(recs) {
+  setChartDefaults();
+  const blue = cssVar('--blue'), green = cssVar('--green'), red = cssVar('--red'), muted = cssVar('--muted');
+
+  // Each cycle = install point (moisture before) → removal point (moisture after)
+  const points = [];
+  recs.forEach((r, idx) => {
+    const cycle = idx + 1;
+    if (r.installedAt && r.moistureBefore != null) {
+      points.push({ x: new Date(r.installedAt).getTime(), y: r.moistureBefore, kind: 'install', cycle, rec: r });
+    }
+    if (r.removedAt && r.moistureAfter != null) {
+      points.push({ x: new Date(r.removedAt).getTime(), y: r.moistureAfter, kind: 'removal', cycle, rec: r });
+    }
+  });
+  points.sort((a, b) => a.x - b.x);
+
+  const pointColor = p => p.kind === 'install' ? blue : (p.y <= MOISTURE_LIMIT ? green : red);
+  const isDrying = (p0, p1) => p0 && p1 && p0.kind === 'install' && p1.kind === 'removal' && p0.cycle === p1.cycle;
+
+  const xs = points.map(p => p.x);
+  const minX = xs.length ? Math.min(...xs) : Date.now();
+  const maxX = xs.length ? Math.max(...xs) : Date.now();
+  const pad = Math.max((maxX - minX) * 0.04, 3600000); // at least 1 h padding
+
+  if (chartMoisture) chartMoisture.destroy();
+  chartMoisture = new Chart(document.getElementById('chart-moisture'), {
+    type: 'line',
+    data: {
+      datasets: [
+        {
+          label: 'Moisture %',
+          data: points,
+          borderWidth: 2,
+          pointRadius: 5,
+          pointHoverRadius: 7,
+          pointBackgroundColor: points.map(pointColor),
+          pointBorderColor: points.map(pointColor),
+          segment: {
+            borderColor: ctx => isDrying(points[ctx.p0DataIndex], points[ctx.p1DataIndex]) ? blue : muted,
+            borderDash:  ctx => isDrying(points[ctx.p0DataIndex], points[ctx.p1DataIndex]) ? undefined : [5, 5],
+          },
+          tension: 0,
+        },
+        {
+          label: 'Limit',
+          data: [{ x: minX - pad, y: MOISTURE_LIMIT }, { x: maxX + pad, y: MOISTURE_LIMIT }],
+          borderColor: green,
+          borderDash: [4, 4],
+          borderWidth: 1.5,
+          pointRadius: 0,
+          pointHoverRadius: 0,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      parsing: false,
+      interaction: { mode: 'nearest', intersect: true },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          filter: item => item.datasetIndex === 0,
+          callbacks: {
+            title: items => {
+              const p = items[0].raw;
+              return (p.kind === 'install' ? '⬇ Installed' : '⬆ Removed') + ' — cycle ' + p.cycle;
+            },
+            label: item => {
+              const p = item.raw, r = p.rec;
+              const lines = [
+                fmtDT(p.kind === 'install' ? r.installedAt : r.removedAt),
+                'Moisture: ' + p.y + ' %',
+                'Bay: ' + r.bay,
+                'By: ' + (p.kind === 'install' ? r.installedBy : r.removedBy),
+              ];
+              if (p.kind === 'removal') {
+                lines.push('Duration: ' + fmtDur(r.durationMin));
+                if (r.dryingRate != null) lines.push('Rate: ' + r.dryingRate + ' %/h');
+              }
+              return lines;
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          type: 'linear',
+          min: minX - pad,
+          max: maxX + pad,
+          ticks: {
+            maxTicksLimit: 8,
+            callback: v => {
+              const d = new Date(v);
+              return [pad2(d.getDate()) + '.' + pad2(d.getMonth() + 1) + '.', localTime(d)];
+            }
+          },
+          title: { display: true, text: 'Date / time' }
+        },
+        y: {
+          beginAtZero: true,
+          title: { display: true, text: 'Moisture %' }
+        }
+      }
+    }
+  });
+}
+
+function renderCycleChart(recs) {
+  const card = document.getElementById('cycle-chart-card');
+  const done = recs.map((r, i) => ({ ...r, cycle: i + 1 })).filter(r => r.durationMin != null);
+
+  if (chartCycles) { chartCycles.destroy(); chartCycles = null; }
+  if (!done.length) { card.hidden = true; return; }
+  card.hidden = false;
+
+  setChartDefaults();
+  const blue = cssVar('--blue'), gold = cssVar('--gold');
+
+  chartCycles = new Chart(document.getElementById('chart-cycles'), {
+    data: {
+      labels: done.map(r => ['Cycle ' + r.cycle, 'Bay ' + r.bay]),
+      datasets: [
+        {
+          type: 'bar',
+          label: 'Duration (h)',
+          data: done.map(r => +(r.durationMin / 60).toFixed(2)),
+          backgroundColor: 'rgba(88,166,255,0.35)',
+          borderColor: blue,
+          borderWidth: 1,
+          yAxisID: 'y',
+        },
+        {
+          type: 'line',
+          label: 'Drying rate (%/h)',
+          data: done.map(r => r.dryingRate),
+          borderColor: gold,
+          backgroundColor: gold,
+          pointRadius: 4,
+          yAxisID: 'y1',
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 12 } },
+        tooltip: {
+          callbacks: {
+            label: item => item.datasetIndex === 0
+              ? 'Duration: ' + fmtDur(done[item.dataIndex].durationMin)
+              : 'Rate: ' + (item.raw == null ? '—' : item.raw + ' %/h')
+          }
+        }
+      },
+      scales: {
+        y:  { beginAtZero: true, position: 'left',  title: { display: true, text: 'Hours' } },
+        y1: { beginAtZero: true, position: 'right', title: { display: true, text: '%/h' }, grid: { drawOnChartArea: false } }
+      }
+    }
+  });
+}
+
+function renderHistoryTable(recs) {
+  const rows = recs.map((r, i) => ({ ...r, cycle: i + 1 })).reverse(); // newest first
+  document.getElementById('hist-body').innerHTML = rows.map(r => {
+    const afClass = r.moistureAfter == null ? '' : (r.moistureAfter <= MOISTURE_LIMIT ? 'td-green' : 'td-red');
+    const status = r.status === 'in_dryer'
+      ? '<span class="pill pill-in">In dryer</span>'
+      : '<span class="pill pill-out">Done</span>';
+    return `<tr>
+      <td class="td-seq">${pad2(r.cycle)}</td>
+      <td>${status}</td>
+      <td style="text-align:center;font-family:'Space Mono',monospace;font-weight:700;color:var(--gold)">${esc(r.bay)}</td>
+      <td>${r.amount == null ? '—' : esc(r.amount)}</td>
+      <td>${esc(fmtDT(r.installedAt))}</td>
+      <td>${esc(r.installedBy || '—')}</td>
+      <td>${esc(fmtDT(r.removedAt))}</td>
+      <td>${esc(r.removedBy || '—')}</td>
+      <td>${r.moistureBefore == null ? '—' : r.moistureBefore}</td>
+      <td class="${afClass}">${r.moistureAfter == null ? '—' : r.moistureAfter}</td>
+      <td class="td-calc">${fmtDur(r.durationMin)}</td>
+      <td class="td-calc">${fmtNum(r.dryingRate, 5)}</td>
+      <td style="color:var(--muted)">${r.row}</td>
+    </tr>`;
+  }).join('');
 }
 </script>
 
